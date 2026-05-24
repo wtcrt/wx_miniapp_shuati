@@ -34,6 +34,7 @@ questionBanks: Bank[]   (localStorage key: 'questionBanks')
     questionCount: number,
     createdAt: string,   // new Date().toLocaleDateString('zh-CN')
     lastPracticedAt: string | null,
+    wrongQuestionIds: string[],  // 错题 ID 列表
     questions: Question[]
   }
   Question {
@@ -41,7 +42,7 @@ questionBanks: Bank[]   (localStorage key: 'questionBanks')
     type: "choice" | "fill" | "essay",
     stem: string,
     options: string[],          // choice only, 4 items
-    correctAnswer: string,      // choice only, "A"|"B"|"C"|"D"
+    correctAnswer: string,      // choice only, "A"|"B"|"C"|"D"（多选题如 "BD"）
     fillAnswers: string[],      // fill only, starts with ['']
     referenceAnswer: string,    // essay only
     explanation: string,
@@ -62,6 +63,30 @@ questionBanks: Bank[]   (localStorage key: 'questionBanks')
 
 ### 主观题判题逻辑
 `practice.js` 中主观题 (essay) 只要非空即算正确 (`correct = true`)，不做语义匹配。
+
+### WXML `{{}}` 不支持方法调用
+双大括号表达式**不支持调用任何 JS 原型方法**（如 `.includes()`, `.indexOf()`, `.push()` 等），遇到会静默返回 `false`/`undefined`。只能使用：
+- 属性访问 `.length` `.key`
+- 算术运算 `+ - * /`
+- 三元表达式 `? :`
+- 逻辑运算 `&& || !`
+需要方法调用时，在 JS 中提前计算好布尔值传入 data，WXML 中直接读属性。
+
+### `pageLifetimes.show()` 守卫导致不刷新
+不要在 `show()` 中加 `if (!this.data.bank)` 守卫，否则从 import 页面返回时不会重新加载数据。始终无条件重新加载。
+
+### `TextDecoder` 真机不可用
+某些真机设备不支持 `TextDecoder` (WeChat lib < 3.x)。改用手动 `decodeUTF8()` 实现（`utils/docx-parser.js` 中已封装）。
+
+### pako-inflate.min.js 真机冲突
+pako v1 的 UMD 内部模块系统在真机上会与微信的 `require` 冲突，报 `not node js file system`。修复方式：将内部 `d` 和 `i` 的 `require` 捕获改为 `null`（`for(var d=null,` 和 `var i=null;`）。
+
+### 真机调试 `/saaa_config.json` 报错
+`Error: not node js file system!path:/saaa_config.json` 是**微信开发者工具/真机调试的已知 bug**（2025-2026 年社区大量报告），与业务代码无关，可安全忽略。仅真机调试出现，普通预览不报。
+
+## 已知缺陷
+- 多选题答案支持多字母字符串（如 `"BD"`），判题时按排序后 join 比较
+- `practice.wxml:30` 的 `fillAnswers` 遍历仍使用 `wx:key="*this"`（`*this` 在原始类型数组上会串扰，但直接省略 key 会导致 `unknown removedNode` — 目前做法省略了 key）
 
 ## 项目配置
 - `project.config.json`: `"es6": false`, `"enhance": false` — 不要开启 Babel 转译/增强编译，否则会注入 `@babel/runtime`（项目无此模块，运行时报错）。lib 3.16.1 原生支持 ES6。
