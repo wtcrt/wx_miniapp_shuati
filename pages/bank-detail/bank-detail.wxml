@@ -15,15 +15,15 @@
       <text class="stat-num">{{_allQuestions.length}}</text>
       <text class="stat-label">全部</text>
     </view>
-    <view class="stat-item {{selectedTypes.indexOf('choice') >= 0 ? 'active' : ''}}" data-type="choice" bind:tap="onTypeFilter">
+    <view class="stat-item {{isChoiceActive ? 'active' : ''}}" data-type="choice" bind:tap="onTypeFilter">
       <text class="stat-num">{{choiceCount}}</text>
       <text class="stat-label">选择题</text>
     </view>
-    <view class="stat-item {{selectedTypes.indexOf('fill') >= 0 ? 'active' : ''}}" data-type="fill" bind:tap="onTypeFilter">
+    <view class="stat-item {{isFillActive ? 'active' : ''}}" data-type="fill" bind:tap="onTypeFilter">
       <text class="stat-num">{{fillCount}}</text>
       <text class="stat-label">填空题</text>
     </view>
-    <view class="stat-item {{selectedTypes.indexOf('essay') >= 0 ? 'active' : ''}}" data-type="essay" bind:tap="onTypeFilter">
+    <view class="stat-item {{isEssayActive ? 'active' : ''}}" data-type="essay" bind:tap="onTypeFilter">
       <text class="stat-num">{{essayCount}}</text>
       <text class="stat-label">主观题</text>
     </view>

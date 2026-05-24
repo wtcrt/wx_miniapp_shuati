@@ -9,7 +9,10 @@ Component({
     _allQuestions: [],
     searchKeyword: '',
     filteredCount: 0,
-    selectedTypes: []
+    selectedTypes: [],
+    isChoiceActive: false,
+    isFillActive: false,
+    isEssayActive: false
   },
   lifetimes: {
     attached() {
@@ -46,7 +49,7 @@ Component({
           else if (q.type === 'fill') fillCount++
           else if (q.type === 'essay') essayCount++
         })
-        this.setData({ bank, questions, _allQuestions: questions, choiceCount, fillCount, essayCount, selectedTypes: [], searchKeyword: '', filteredCount: questions.length })
+        this.setData({ bank, questions, _allQuestions: questions, choiceCount, fillCount, essayCount, selectedTypes: [], searchKeyword: '', filteredCount: questions.length, isChoiceActive: false, isFillActive: false, isEssayActive: false })
       } else {
         wx.showToast({ title: '题库不存在', icon: 'none' })
         setTimeout(() => wx.navigateBack(), 500)
@@ -63,7 +66,12 @@ Component({
         types = [type]
       }
       this.data.selectedTypes = types
-      this.setData({ selectedTypes: types })
+      this.setData({
+        selectedTypes: types,
+        isChoiceActive: types.indexOf('choice') >= 0,
+        isFillActive: types.indexOf('fill') >= 0,
+        isEssayActive: types.indexOf('essay') >= 0
+      })
       this.applyFilters()
     },
     onNavBack() {

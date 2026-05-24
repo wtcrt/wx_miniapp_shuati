@@ -102,16 +102,23 @@ Component({
           return
         }
         if (!bank.questions) bank.questions = []
+        const existingStems = new Set(bank.questions.map(q => q.stem.trim()))
+        let added = 0
         for (const q of parsed) {
+          if (existingStems.has(q.stem.trim())) continue
           q.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
           q.createdAt = new Date().toLocaleDateString('zh-CN')
           bank.questions.push(q)
+          existingStems.add(q.stem.trim())
+          added++
         }
         bank.questionCount = bank.questions.length
         wx.setStorageSync(STORAGE_KEY, banks)
         wx.hideLoading()
-        this.setData({ parsing: false, importedCount: parsed.length })
-        wx.showToast({ title: `成功导入 ${parsed.length} 道题`, icon: 'success' })
+        const skipped = parsed.length - added
+        this.setData({ parsing: false, importedCount: added })
+        const msg = skipped > 0 ? `成功导入 ${added} 道题，跳过 ${skipped} 道重复题` : `成功导入 ${added} 道题`
+        wx.showToast({ title: msg, icon: 'success' })
         setTimeout(() => wx.navigateBack(), 1000)
       } catch (e) {
         wx.hideLoading()
