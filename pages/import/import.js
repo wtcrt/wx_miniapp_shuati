@@ -103,15 +103,16 @@ Component({
         }
         if (!bank.questions) bank.questions = []
         const existingStems = new Set(bank.questions.map(q => q.stem.trim()))
-        let added = 0
+        const newQuestions = []
         for (const q of parsed) {
           if (existingStems.has(q.stem.trim())) continue
           q.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
           q.createdAt = new Date().toLocaleDateString('zh-CN')
-          bank.questions.push(q)
+          newQuestions.push(q)
           existingStems.add(q.stem.trim())
-          added++
         }
+        bank.questions = newQuestions.concat(bank.questions)
+        const added = newQuestions.length
         bank.questionCount = bank.questions.length
         wx.setStorageSync(STORAGE_KEY, banks)
         wx.hideLoading()

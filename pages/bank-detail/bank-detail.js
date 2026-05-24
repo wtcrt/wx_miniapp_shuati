@@ -26,11 +26,9 @@ Component({
   },
   pageLifetimes: {
     show() {
-      if (!this.data.bank) {
-        const pages = getCurrentPages()
-        const page = pages[pages.length - 1]
-        if (page && page.options && page.options.id) this.loadBank(page.options.id)
-      }
+      const pages = getCurrentPages()
+      const page = pages[pages.length - 1]
+      if (page && page.options && page.options.id) this.loadBank(page.options.id)
     }
   },
   methods: {

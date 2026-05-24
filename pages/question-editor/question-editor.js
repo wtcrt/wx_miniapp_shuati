@@ -147,12 +147,12 @@ Component({
         const idx = bank.questions.findIndex(q => q.id === editQid)
         if (idx !== -1) bank.questions[idx] = question
       } else {
-        bank.questions.push(question)
+        bank.questions.unshift(question)
       }
       bank.questionCount = bank.questions.length
       wx.setStorageSync(STORAGE_KEY, banks)
       wx.showToast({ title: '保存成功', icon: 'success' })
-      setTimeout(() => wx.navigateBack(), 800)
+      setTimeout(() => wx.navigateBack(), 300)
     }
   }
 })
