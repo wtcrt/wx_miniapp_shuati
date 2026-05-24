@@ -1,0 +1,24 @@
+<view class="nav" style="padding-top: {{statusBarHeight}}px;">
+  <view class="nav-inner">
+    <text class="nav-title">刷题</text>
+  </view>
+</view>
+<view class="page-content">
+  <view wx:if="{{banks.length === 0}}" class="empty-state">
+    <text class="empty-icon">📚</text>
+    <text class="empty-title">还没有题库</text>
+    <text class="empty-desc">点击下方按钮创建你的第一个题库</text>
+  </view>
+  <view wx:else class="bank-list">
+    <view class="bank-card" wx:for="{{banks}}" wx:key="id" data-id="{{item.id}}" bind:tap="onBankTap">
+      <view class="bank-info">
+        <text class="bank-name">{{item.name}}</text>
+        <text class="bank-meta">{{item.questionCount}} 道题</text>
+      </view>
+      <view class="bank-right">›</view>
+    </view>
+  </view>
+</view>
+<view class="bottom-bar">
+  <button class="add-btn" bind:tap="onAddBank">+ 新建题库</button>
+</view>

@@ -1,0 +1,14 @@
+<view class="nav" style="background: {{background}}; padding-top: {{statusBarHeight}}px;">
+  <view class="nav-inner">
+    <view class="nav-left">
+      <view wx:if="{{showBack}}" class="nav-back" bind:tap="onBack">
+        <text class="back-icon">‹</text>
+      </view>
+      <slot name="left"></slot>
+    </view>
+    <text class="nav-title" style="color: {{color}};">{{title}}</text>
+    <view class="nav-right">
+      <slot name="right"></slot>
+    </view>
+  </view>
+</view>

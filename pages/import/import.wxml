@@ -1,0 +1,55 @@
+<view class="nav" style="padding-top: {{statusBarHeight}}px;">
+  <view class="nav-inner">
+    <view class="nav-left">
+      <view class="nav-back" bind:tap="onNavBack">‹</view>
+    </view>
+    <text class="nav-title">导入题目</text>
+    <view class="nav-right"></view>
+  </view>
+</view>
+<view class="page-wrap">
+  <view class="content-area">
+    <view class="info-card">
+      <text class="info-label">当前题库</text>
+      <text class="info-value">{{bankName || '未选择'}}</text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">从 Word 文件导入</text>
+      <text class="section-desc">选择微信聊天中的 .docx 文件，自动提取题目</text>
+      <button class="file-btn" bind:tap="onSelectFile" disabled="{{parsing}}">
+        {{parsing ? '解析中...' : '选择 Word 文件'}}
+      </button>
+    </view>
+
+    <view class="section" wx:if="{{importedCount > 0}}">
+      <view class="success-banner">✓ 成功导入 {{importedCount}} 道题</view>
+    </view>
+
+    <view class="section" wx:if="{{errorMsg}}">
+      <view class="error-banner">{{errorMsg}}</view>
+      <button class="retry-btn" bind:tap="onSelectFile">重新选择文件</button>
+    </view>
+
+    <view class="section">
+      <text class="section-title">支持的文件格式</text>
+      <view class="format-box">
+        <text class="format-title">Word 文档 (.docx)</text>
+        <text class="format-desc">支持选择题、填空题、主观题</text>
+        <text class="format-example">示例格式：</text>
+        <text class="format-code">1. 中国的首都是？
+A. 北京
+B. 上海
+C. 广州
+D. 深圳
+答案：A
+---
+2. ___是中国的首都
+答案：北京
+---
+3. 简述中国的首都
+参考：北京</text>
+      </view>
+    </view>
+  </view>
+</view>

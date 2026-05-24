@@ -1,0 +1,92 @@
+<view class="nav" style="padding-top: {{statusBarHeight}}px;">
+  <view class="nav-inner">
+    <view class="nav-left">
+      <view class="nav-back" bind:tap="onNavBack">‹</view>
+    </view>
+    <text class="nav-title">刷题练习</text>
+    <view class="nav-right"></view>
+  </view>
+</view>
+<view wx:if="{{!finished}}" class="page-wrap">
+  <scroll-view class="scrollarea" scroll-y>
+    <view class="progress-bar">
+      <view class="progress-inner" style="width: {{(currentIndex + 1) / questions.length * 100}}%"></view>
+    </view>
+    <text class="progress-text">{{currentIndex + 1}} / {{questions.length}}</text>
+
+    <view class="question-area">
+      <view class="q-type-badge">{{typeIcon}} {{typeLabel}}</view>
+      <text class="q-stem">{{questions[currentIndex].stem}}</text>
+
+      <view wx:if="{{questions[currentIndex].type === 'choice'}}" class="options-list">
+        <view class="option-btn {{optionStates[idx].cls}}" wx:for="{{optionStates}}" wx:key="letter" wx:for-index="idx" data-value="{{optionStates[idx].letter}}" bind:tap="onChoiceSelect" hover-class="option-hover">
+          <text class="opt-letter">{{optionStates[idx].letter}}.</text>
+          <text class="opt-text">{{optionStates[idx].text}}</text>
+          <text wx:if="{{optionStates[idx].mark}}" class="opt-mark {{optionStates[idx].markCls}}">{{optionStates[idx].mark}}</text>
+        </view>
+      </view>
+
+      <view wx:elif="{{questions[currentIndex].type === 'fill'}}" class="fill-area">
+        <view class="fill-input-group" wx:for="{{fillStates}}" wx:key="*this" wx:for-index="idx">
+          <text class="fill-label">空{{idx + 1}}</text>
+          <input class="fill-input {{fillStates[idx].inputCls}}" placeholder="请输入答案" value="{{fillStates[idx].value}}" data-idx="{{idx}}" bind:input="onFillInput" disabled="{{answered}}" />
+          <text wx:if="{{fillStates[idx].showCorrect}}" class="fill-correct">✓ {{fillStates[idx].correctAnswer}}</text>
+        </view>
+      </view>
+
+      <view wx:elif="{{questions[currentIndex].type === 'essay'}}" class="essay-area">
+        <textarea class="essay-input" placeholder="请输入你的答案" value="{{userEssayAnswer}}" bind:input="onEssayInput" disabled="{{answered}}" auto-height></textarea>
+      </view>
+
+      <view wx:if="{{answered && questions[currentIndex].explanation}}" class="explanation-box">
+        <text class="explanation-label">解析</text>
+        <text class="explanation-text">{{questions[currentIndex].explanation}}</text>
+      </view>
+    </view>
+
+    <view style="height: 180rpx"></view>
+  </scroll-view>
+
+  <view class="bottom-bar">
+    <view wx:if="{{!answered}}">
+      <button class="confirm-btn" bind:tap="onConfirm">确认答案</button>
+    </view>
+    <view wx:else>
+      <view class="result-banner {{resultBannerClass}}">{{resultBannerText}}</view>
+      <button class="next-btn" bind:tap="onNext">{{nextBtnText}}</button>
+    </view>
+  </view>
+</view>
+
+<view wx:else class="page-wrap">
+  <scroll-view class="scrollarea" scroll-y>
+    <view class="result-area">
+      <text class="result-icon">{{resultIcon}}</text>
+      <text class="result-title">{{resultTitle}}</text>
+      <view class="result-stats">
+        <view class="result-stat correct">
+          <text class="result-num">{{correctCount}}</text>
+          <text class="result-label">正确</text>
+        </view>
+        <view class="result-divider"></view>
+        <view class="result-stat wrong">
+          <text class="result-num">{{wrongCount}}</text>
+          <text class="result-label">错误</text>
+        </view>
+        <view class="result-divider"></view>
+        <view class="result-stat">
+          <text class="result-num">{{resultPercent}}%</text>
+          <text class="result-label">正确率</text>
+        </view>
+      </view>
+    </view>
+    <view style="height: 200rpx"></view>
+  </scroll-view>
+
+  <view class="bottom-bar">
+    <view class="result-actions">
+      <button class="action-btn secondary" bind:tap="onGoHome">返回首页</button>
+      <button class="action-btn primary" bind:tap="onRetry">再来一次</button>
+    </view>
+  </view>
+</view>

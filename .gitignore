@@ -1,0 +1,4 @@
+project.private.config.json
+*.local
+node_modules/
+miniprogram_npm/
