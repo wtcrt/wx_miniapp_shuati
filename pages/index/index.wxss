@@ -5,6 +5,46 @@ page {
   background: #f5f5f5;
 }
 
+/* tab bar */
+.tab-bar {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.tab-item {
+  flex: 1;
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #666;
+  background: #fff;
+  border-radius: 16rpx;
+  position: relative;
+}
+
+.tab-item.active {
+  color: #fff;
+  background: #07c160;
+}
+
+.tab-badge {
+  position: absolute;
+  top: 8rpx;
+  right: 8rpx;
+  min-width: 32rpx;
+  height: 32rpx;
+  line-height: 32rpx;
+  padding: 0 8rpx;
+  text-align: center;
+  font-size: 20rpx;
+  color: #fff;
+  background: #ff4d4f;
+  border-radius: 16rpx;
+}
+
 .page-content {
   flex: 1;
   overflow-y: auto;
@@ -17,7 +57,7 @@ page {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
+  padding: 120rpx 0 40rpx;
 }
 
 .empty-icon {
@@ -44,6 +84,27 @@ page {
   padding-bottom: 140rpx;
 }
 
+.swipe-container {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16rpx;
+}
+
+.swipe-delete {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 140rpx;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44rpx;
+  background: #ff4d4f;
+  color: #fff;
+  border-radius: 0 16rpx 16rpx 0;
+}
+
 .bank-card {
   display: flex;
   align-items: center;
@@ -52,14 +113,14 @@ page {
   border-radius: 16rpx;
   padding: 28rpx 24rpx;
   box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  position: relative;
+  z-index: 1;
+  transition: transform 0.2s ease;
+  transform: translateX(0);
 }
 
-.bank-left {
-  display: flex;
-  align-items: center;
-  gap: 20rpx;
-  flex: 1;
-  min-width: 0;
+.bank-card.swiped {
+  transform: translateX(-140rpx);
 }
 
 .bank-info {
@@ -67,6 +128,7 @@ page {
   flex-direction: column;
   gap: 6rpx;
   min-width: 0;
+  flex: 1;
 }
 
 .bank-name {
@@ -78,9 +140,23 @@ page {
   white-space: nowrap;
 }
 
+.bank-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
 .bank-meta {
   font-size: 24rpx;
   color: #999;
+}
+
+.bank-wrong-badge {
+  font-size: 22rpx;
+  color: #ff4d4f;
+  background: #fff2f0;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
 }
 
 .bank-right {
@@ -104,13 +180,20 @@ page {
   height: 96rpx;
   line-height: 96rpx;
   text-align: center;
-  background: #07c160;
   color: #fff;
   font-size: 32rpx;
   font-weight: 500;
   border-radius: 48rpx;
   padding: 0;
   border: none;
+}
+
+.add-btn {
+  background: #07c160;
+}
+
+.add-btn.primary {
+  background: #ff8c00;
 }
 
 .add-btn::after {

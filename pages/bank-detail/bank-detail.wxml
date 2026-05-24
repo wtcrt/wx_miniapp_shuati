@@ -11,31 +11,47 @@
 </view>
 <scroll-view class="scrollarea" scroll-y>
   <view class="stats-bar">
-    <view class="stat-item">
-      <text class="stat-num">{{questions.length}}</text>
-      <text class="stat-label">总题数</text>
+    <view class="stat-item {{selectedTypes.length === 0 ? 'active' : ''}}" data-type="" bind:tap="onTypeFilter">
+      <text class="stat-num">{{_allQuestions.length}}</text>
+      <text class="stat-label">全部</text>
     </view>
-    <view class="stat-item">
+    <view class="stat-item {{selectedTypes.indexOf('choice') >= 0 ? 'active' : ''}}" data-type="choice" bind:tap="onTypeFilter">
       <text class="stat-num">{{choiceCount}}</text>
       <text class="stat-label">选择题</text>
     </view>
-    <view class="stat-item">
+    <view class="stat-item {{selectedTypes.indexOf('fill') >= 0 ? 'active' : ''}}" data-type="fill" bind:tap="onTypeFilter">
       <text class="stat-num">{{fillCount}}</text>
       <text class="stat-label">填空题</text>
     </view>
-    <view class="stat-item">
+    <view class="stat-item {{selectedTypes.indexOf('essay') >= 0 ? 'active' : ''}}" data-type="essay" bind:tap="onTypeFilter">
       <text class="stat-num">{{essayCount}}</text>
       <text class="stat-label">主观题</text>
     </view>
   </view>
 
-  <view wx:if="{{questions.length === 0}}" class="empty-state">
+  <view class="search-bar">
+    <input class="search-input" placeholder="搜索题目..." value="{{searchKeyword}}" bind:input="onSearchInput" confirm-type="search" />
+    <text wx:if="{{searchKeyword}}" class="search-clear" bind:tap="onSearchClear">✕</text>
+  </view>
+
+  <view wx:if="{{searchKeyword && filteredCount >= 0}}" class="search-summary">
+    <text>找到 {{filteredCount}} 道题</text>
+    <text class="search-clear-text" bind:tap="onSearchClear">清除筛选</text>
+  </view>
+
+  <view wx:if="{{_allQuestions.length === 0}}" class="empty-state">
     <text class="empty-icon">📝</text>
     <text class="empty-title">题库还是空的</text>
     <text class="empty-desc">点击下方按钮添加第一道题</text>
     <view class="add-question-btn-wrapper">
       <button class="add-question-btn" bind:tap="onAddQuestion">+ 添加题目</button>
     </view>
+  </view>
+
+  <view wx:elif="{{_allQuestions.length > 0 && questions.length === 0}}" class="empty-state">
+    <text class="empty-icon">🔍</text>
+    <text class="empty-title">没有匹配的题目</text>
+    <text class="empty-desc">试试其他关键词</text>
   </view>
 
   <view wx:else class="question-list">
@@ -60,6 +76,7 @@
 <view class="bottom-bar">
   <view class="bottom-actions">
     <button class="action-btn secondary" bind:tap="onImport">导入题目</button>
-    <button class="action-btn primary" bind:tap="onStartPractice">开始练习</button>
+    <button class="action-btn secondary" bind:tap="onStartPractice">顺序练习</button>
+    <button class="action-btn primary" bind:tap="onRandomPractice">🔀 随机练习</button>
   </view>
 </view>

@@ -34,11 +34,24 @@ page {
   transition: width 0.3s;
 }
 
+.progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
 .progress-text {
   font-size: 24rpx;
   color: #999;
-  margin-bottom: 24rpx;
-  text-align: right;
+}
+
+.random-badge {
+  font-size: 22rpx;
+  color: #ff8c00;
+  background: #fff7e6;
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
 }
 
 /* question area */
@@ -338,6 +351,11 @@ page {
 .result-actions {
   display: flex;
   gap: 20rpx;
+}
+
+.btn-row {
+  display: flex;
+  gap: 16rpx;
 }
 
 .action-btn {

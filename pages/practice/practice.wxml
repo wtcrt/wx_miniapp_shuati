@@ -3,7 +3,7 @@
     <view class="nav-left">
       <view class="nav-back" bind:tap="onNavBack">‹</view>
     </view>
-    <text class="nav-title">刷题练习</text>
+    <text class="nav-title">{{_title}}</text>
     <view class="nav-right"></view>
   </view>
 </view>
@@ -12,7 +12,10 @@
     <view class="progress-bar">
       <view class="progress-inner" style="width: {{(currentIndex + 1) / questions.length * 100}}%"></view>
     </view>
-    <text class="progress-text">{{currentIndex + 1}} / {{questions.length}}</text>
+    <view class="progress-row">
+      <text class="progress-text">{{currentIndex + 1}} / {{questions.length}}</text>
+      <text wx:if="{{randomMode}}" class="random-badge">🔀 随机</text>
+    </view>
 
     <view class="question-area">
       <view class="q-type-badge">{{typeIcon}} {{typeLabel}}</view>
@@ -48,8 +51,9 @@
   </scroll-view>
 
   <view class="bottom-bar">
-    <view wx:if="{{!answered}}">
-      <button class="confirm-btn" bind:tap="onConfirm">确认答案</button>
+    <view wx:if="{{!answered}}" class="btn-row">
+      <button class="action-btn secondary" bind:tap="onSkip">跳过</button>
+      <button class="action-btn primary" bind:tap="onConfirm">确认答案</button>
     </view>
     <view wx:else>
       <view class="result-banner {{resultBannerClass}}">{{resultBannerText}}</view>

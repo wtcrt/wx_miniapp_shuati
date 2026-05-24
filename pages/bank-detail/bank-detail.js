@@ -5,7 +5,11 @@ Component({
   data: {
     statusBarHeight: 44,
     bank: null,
-    questions: []
+    questions: [],
+    _allQuestions: [],
+    searchKeyword: '',
+    filteredCount: 0,
+    selectedTypes: []
   },
   lifetimes: {
     attached() {
@@ -42,11 +46,25 @@ Component({
           else if (q.type === 'fill') fillCount++
           else if (q.type === 'essay') essayCount++
         })
-        this.setData({ bank, questions, choiceCount, fillCount, essayCount })
+        this.setData({ bank, questions, _allQuestions: questions, choiceCount, fillCount, essayCount, selectedTypes: [], searchKeyword: '', filteredCount: questions.length })
       } else {
         wx.showToast({ title: '题库不存在', icon: 'none' })
         setTimeout(() => wx.navigateBack(), 500)
       }
+    },
+    onTypeFilter(e) {
+      const type = e.currentTarget.dataset.type
+      let types
+      if (!type) {
+        types = []
+      } else if (this.data.selectedTypes.length === 1 && this.data.selectedTypes[0] === type) {
+        types = []
+      } else {
+        types = [type]
+      }
+      this.data.selectedTypes = types
+      this.setData({ selectedTypes: types })
+      this.applyFilters()
     },
     onNavBack() {
       wx.navigateBack()
@@ -70,7 +88,9 @@ Component({
             const banks = wx.getStorageSync(STORAGE_KEY) || []
             const bank = banks.find(b => b.id === this.data.bank.id)
             if (bank) {
-              bank.questions = (bank.questions || []).filter(q => q.id !== e.currentTarget.dataset.id)
+              const delId = e.currentTarget.dataset.id
+              bank.questions = (bank.questions || []).filter(q => q.id !== delId)
+              bank.wrongQuestionIds = (bank.wrongQuestionIds || []).filter(id => id !== delId)
               bank.questionCount = bank.questions.length
               wx.setStorageSync(STORAGE_KEY, banks)
               this.loadBank(this.data.bank.id)
@@ -80,20 +100,61 @@ Component({
         }
       })
     },
+    applyFilters() {
+      const all = this.data._allQuestions
+      const types = this.data.selectedTypes
+      const keyword = this.data.searchKeyword
+      let filtered = types.length ? all.filter(q => types.includes(q.type)) : all
+      if (keyword) {
+        const kw = keyword.toLowerCase()
+        filtered = filtered.filter(q => {
+          if (q.stem.toLowerCase().includes(kw)) return true
+          if (q.type === 'choice') {
+            if ((q.correctAnswer || '').toLowerCase().includes(kw)) return true
+            if (q.options.some(o => o.toLowerCase().includes(kw))) return true
+          }
+          if (q.type === 'fill' && q.fillAnswers.some(a => a.toLowerCase().includes(kw))) return true
+          if (q.type === 'essay' && (q.referenceAnswer || '').toLowerCase().includes(kw)) return true
+          return false
+        })
+      }
+      this.setData({ questions: filtered, filteredCount: filtered.length })
+    },
+    onSearchInput(e) {
+      this.data.searchKeyword = e.detail.value
+      this.setData({ searchKeyword: e.detail.value })
+      this.applyFilters()
+    },
+    onSearchClear() {
+      this.data.searchKeyword = ''
+      this.setData({ searchKeyword: '', filteredCount: 0 })
+      this.applyFilters()
+    },
     onImport() {
       if (!this.data.bank) return
       wx.navigateTo({
         url: `/pages/import/import?bankId=${this.data.bank.id}`
       })
     },
-    onStartPractice() {
-      if (!this.data.questions.length) {
+    _practiceUrl(mode) {
+      const filtered = this.data.questions
+      if (!filtered.length) {
         wx.showToast({ title: '题库为空', icon: 'none' })
-        return
+        return ''
       }
-      wx.navigateTo({
-        url: `/pages/practice/practice?bankId=${this.data.bank.id}`
-      })
+      let url = `/pages/practice/practice?bankId=${this.data.bank.id}`
+      if (mode) url += '&mode=' + mode
+      const types = this.data.selectedTypes
+      if (types.length) url += '&types=' + types.join(',')
+      return url
+    },
+    onStartPractice() {
+      const url = this._practiceUrl('')
+      if (url) wx.navigateTo({ url })
+    },
+    onRandomPractice() {
+      const url = this._practiceUrl('random')
+      if (url) wx.navigateTo({ url })
     }
   }
 })

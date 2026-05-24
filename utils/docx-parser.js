@@ -1,130 +1,4 @@
-function inflate(data) {
-  const output = []
-  let pos = 0
-
-  function readBits(n) {
-    let val = 0
-    for (let i = 0; i < n; i++) {
-      val |= ((data[pos >> 3] >> (pos & 7)) & 1) << i
-      pos++
-    }
-    return val
-  }
-
-  function readBytes(n) {
-    const r = []
-    for (let i = 0; i < n; i++) r.push(data[(pos >> 3) + i])
-    pos += n * 8
-    return r
-  }
-
-  const lenBase = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258]
-  const lenExtra = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0]
-  const distBase = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577]
-  const distExtra = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13]
-
-  function buildLookup(lengths) {
-    const maxBits = lengths.reduce((m, v) => Math.max(m, v), 0)
-    if (maxBits === 0) return { lookup: [], maxBits: 0 }
-    const blCount = new Array(maxBits + 1).fill(0)
-    for (const l of lengths) if (l > 0) blCount[l]++
-    let code = 0
-    const nextCode = []
-    for (let bits = 1; bits <= maxBits; bits++) {
-      code = (code + (blCount[bits - 1] || 0)) << 1
-      nextCode[bits] = code
-    }
-    const codes = []
-    for (let i = 0; i < lengths.length; i++) {
-      const len = lengths[i]
-      if (len > 0) {
-        codes.push({ sym: i, code: nextCode[len], len })
-        nextCode[len]++
-      }
-    }
-    const size = 1 << maxBits
-    const lookup = new Array(size)
-    for (const { sym, code, len } of codes) {
-      const base = code << (maxBits - len)
-      for (let j = 0; j < (1 << (maxBits - len)); j++) {
-        lookup[base + j] = { sym, len }
-      }
-    }
-    return { lookup, maxBits }
-  }
-
-  function decodeSym(tbl) {
-    let code = 0
-    for (let i = 0; i < tbl.maxBits; i++) {
-      code |= ((data[(pos + i) >> 3] >> ((pos + i) & 7)) & 1) << i
-    }
-    const entry = tbl.lookup[code]
-    if (entry) { pos += entry.len; return entry.sym }
-    return -1
-  }
-
-  const fixedLitLens = new Array(288)
-  for (let i = 0; i <= 143; i++) fixedLitLens[i] = 8
-  for (let i = 144; i <= 255; i++) fixedLitLens[i] = 9
-  for (let i = 256; i <= 279; i++) fixedLitLens[i] = 7
-  for (let i = 280; i <= 287; i++) fixedLitLens[i] = 8
-  const fixedLit = buildLookup(fixedLitLens)
-  const fixedDist = buildLookup(new Array(32).fill(5))
-
-  function decompressBlock(litTbl, distTbl) {
-    while (true) {
-      const sym = decodeSym(litTbl)
-      if (sym < 0) break
-      if (sym < 256) { output.push(sym) }
-      else if (sym === 256) { break }
-      else {
-        const idx = sym - 257
-        let len = lenBase[idx]
-        if (lenExtra[idx] > 0) len += readBits(lenExtra[idx])
-        const dSym = decodeSym(distTbl)
-        if (dSym < 0) break
-        let dist = distBase[dSym]
-        if (distExtra[dSym] > 0) dist += readBits(distExtra[dSym])
-        for (let i = 0; i < len; i++) output.push(output[output.length - dist])
-      }
-    }
-  }
-
-  let last = false
-  while (!last) {
-    last = readBits(1) === 1
-    const btype = readBits(2)
-    if (btype === 0) {
-      while (pos & 7) pos++
-      const len = readBytes(2)[0] | (readBytes(2)[0] << 8)
-      pos += 16
-      for (let i = 0; i < len; i++) output.push(data[(pos >> 3) + i])
-      pos += len * 8
-    } else if (btype === 1) {
-      decompressBlock(fixedLit, fixedDist)
-    } else if (btype === 2) {
-      const hl = readBits(5) + 257
-      const hd = readBits(5) + 1
-      const hcl = readBits(4) + 4
-      const codeOrder = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
-      const clLens = new Array(19).fill(0)
-      for (let i = 0; i < hcl; i++) clLens[codeOrder[i]] = readBits(3)
-      const clTbl = buildLookup(clLens)
-      const allLens = []
-      while (allLens.length < hl + hd) {
-        const s = decodeSym(clTbl)
-        if (s < 0) break
-        if (s < 16) { allLens.push(s) }
-        else if (s === 16) { const r = readBits(2) + 3; const v = allLens[allLens.length - 1] || 0; for (let j = 0; j < r; j++) allLens.push(v) }
-        else if (s === 17) { const r = readBits(3) + 3; for (let j = 0; j < r; j++) allLens.push(0) }
-        else if (s === 18) { const r = readBits(7) + 11; for (let j = 0; j < r; j++) allLens.push(0) }
-      }
-      decompressBlock(buildLookup(allLens.slice(0, hl)), buildLookup(allLens.slice(hl, hl + hd)))
-    }
-  }
-
-  return new Uint8Array(output)
-}
+const pako = require('./pako-inflate.min')
 
 function extractTextFromXml(xml) {
   // Method 1: Standard <w:t> extraction with paragraph boundaries
@@ -157,6 +31,27 @@ function extractTextFromXml(xml) {
   if (stripped.length > 0) return stripped.join('\n')
 
   return ''
+}
+
+function decodeUTF8(bytes) {
+  var out = [], i = 0, len = bytes.length, c, c2, c3, c4
+  while (i < len) {
+    c = bytes[i++]
+    if (c < 128) {
+      out.push(String.fromCharCode(c))
+    } else if (c > 191 && c < 224) {
+      c2 = bytes[i++]
+      out.push(String.fromCharCode((c & 31) << 6 | c2 & 63))
+    } else if (c > 223 && c < 240) {
+      c2 = bytes[i++]; c3 = bytes[i++]
+      out.push(String.fromCharCode((c & 15) << 12 | (c2 & 63) << 6 | c3 & 63))
+    } else if (c > 239 && c < 248) {
+      c2 = bytes[i++]; c3 = bytes[i++]; c4 = bytes[i++]
+      var cp = ((c & 7) << 18 | (c2 & 63) << 12 | (c3 & 63) << 6 | c4 & 63) - 0x10000
+      out.push(String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 0x3FF)))
+    }
+  }
+  return out.join('')
 }
 
 function extractDocxText(arrayBuffer) {
@@ -204,12 +99,12 @@ function extractDocxText(arrayBuffer) {
   const raw = bytes.slice(docEntry.offset, docEntry.offset + docEntry.compSize)
   let xmlBytes
   try {
-    xmlBytes = docEntry.compMethod === 0 ? raw : inflate(raw)
+    xmlBytes = docEntry.compMethod === 0 ? raw : pako.inflateRaw(raw)
   } catch (e) {
     throw new Error('解压失败：' + e.message)
   }
 
-  const xml = new TextDecoder('utf-8').decode(xmlBytes)
+  const xml = decodeUTF8(xmlBytes)
 
   // Check if decompression produced valid XML
   const head = xml.slice(0, 200).toLowerCase()
