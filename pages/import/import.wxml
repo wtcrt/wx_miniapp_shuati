@@ -7,7 +7,9 @@
     <view class="nav-right"></view>
   </view>
 </view>
-<view class="page-wrap">
+
+<!-- Select file step -->
+<view wx:if="{{step === 'select'}}" class="page-wrap">
   <view class="content-area">
     <view class="info-card">
       <text class="info-label">当前题库</text>
@@ -20,10 +22,6 @@
       <button class="file-btn" bind:tap="onSelectFile" disabled="{{parsing}}">
         {{parsing ? '解析中...' : '选择 Word 文件'}}
       </button>
-    </view>
-
-    <view class="section" wx:if="{{importedCount > 0}}">
-      <view class="success-banner">✓ 成功导入 {{importedCount}} 道题</view>
     </view>
 
     <view class="section" wx:if="{{errorMsg}}">
@@ -48,8 +46,57 @@ D. 深圳
 答案：北京
 ---
 3. 简述中国的首都
-参考：北京</text>
+答案：北京</text>
       </view>
     </view>
+  </view>
+</view>
+
+<!-- Preview step -->
+<view wx:elif="{{step === 'preview'}}" class="page-wrap preview-wrap">
+  <view class="stats-bar">
+    <text class="stats-text">共 {{parseStats.total}} 道题</text>
+    <text class="stats-type">📝 {{parseStats.choice}} 选择</text>
+    <text class="stats-type">✏️ {{parseStats.fill}} 填空</text>
+    <text class="stats-type">📄 {{parseStats.essay}} 主观</text>
+    <text wx:if="{{parseStats.missingAnswer}}" class="stats-warn">⚠ {{parseStats.missingAnswer}} 缺答案</text>
+  </view>
+
+  <view wx:if="{{parseWarnings.length}}" class="warnings-box">
+    <view class="warnings-title">⚠ 解析提示：</view>
+    <view class="warning-line" wx:for="{{parseWarnings}}" wx:for-item="w" wx:key="*this">
+      <text>{{w}}</text>
+    </view>
+  </view>
+
+  <view class="scrollarea">
+    <view class="q-list">
+      <view class="q-card" wx:for="{{previewList}}" wx:for-index="idx" wx:key="idx">
+        <view class="q-card-main">
+          <text class="q-type-badge" wx:if="{{item.type === 'choice'}}">📝 选择</text>
+          <text class="q-type-badge" wx:elif="{{item.type === 'fill'}}">✏️ 填空</text>
+          <text class="q-type-badge" wx:elif="{{item.type === 'essay'}}">📄 主观</text>
+          <text class="q-stem-preview">{{item.stemPreview}}</text>
+          <text wx:if="{{!item.hasAnswer}}" class="q-warn">缺答案</text>
+        </view>
+        <view class="q-delete" bind:tap="removeQuestion" data-idx="{{idx}}">✕</view>
+      </view>
+    </view>
+    <view style="height: 30rpx"></view>
+  </view>
+
+  <view class="bottom-bar">
+    <view class="btn-row">
+      <button class="action-btn secondary" bind:tap="onCancelImport">重新选择</button>
+      <button class="action-btn primary" bind:tap="onConfirmImport">确认导入 {{parseStats.total}} 题</button>
+    </view>
+  </view>
+</view>
+
+<!-- Done step -->
+<view wx:elif="{{step === 'done'}}" class="page-wrap">
+  <view class="content-area">
+    <view class="success-banner">✓ 成功导入 {{importedCount}} 道题</view>
+    <button class="retry-btn" bind:tap="onGoBack">返回题库</button>
   </view>
 </view>

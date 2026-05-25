@@ -5,13 +5,22 @@ function extractTextFromXml(xml) {
   const paras = []
   const pParts = xml.split('</w:p>')
   for (const p of pParts) {
+    const pWithBreaks = p.replace(/<w:br\s*\/?>/gi, '\n')
+    const hasImage = /<w:drawing|<w:pict|<v:imagedata/i.test(p)
     const tTags = []
     const tRe = /<w:t[^>]*>([^<]*)<\/w:t>/g
     let m
-    while ((m = tRe.exec(p)) !== null) tTags.push(m[1])
+    while ((m = tRe.exec(pWithBreaks)) !== null) tTags.push(m[1])
     if (tTags.length > 0) {
       const line = tTags.join('').replace(/\r/g, '').replace(/&#xA;/g, '\n').replace(/&#xD;/g, '')
-      if (line.trim()) paras.push(line.trim())
+      const text = line.trim()
+      if (text) {
+        paras.push(hasImage ? text + ' [无法加入图片]' : text)
+      } else if (hasImage) {
+        paras.push('[无法加入图片]')
+      }
+    } else if (hasImage) {
+      paras.push('[无法加入图片]')
     }
   }
   if (paras.length > 0) return paras.join('\n')
@@ -109,10 +118,6 @@ function extractDocxText(arrayBuffer) {
   // Check if decompression produced valid XML
   const head = xml.slice(0, 200).toLowerCase()
   if (!head.includes('<?xml') && !head.includes('<w:') && !head.includes('<body')) {
-    // Try reading as plain text (some simple .docx might be stored differently)
-    const text = xml.replace(/[^ -~]/g, ' ').replace(/\s+/g, ' ').trim()
-    if (text.length > 10) return text
-    // If still no content, try method 2 on the raw decompressed output
     const stripped = xml.replace(/<[^>]+>/g, '').trim()
     if (stripped) return stripped
     throw new Error('文件解析异常：解压后的内容不是有效的 XML')

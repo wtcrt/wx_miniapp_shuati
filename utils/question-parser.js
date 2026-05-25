@@ -1,8 +1,7 @@
 function parseQuestions(text) {
-  // Normalize full-width punctuation → half-width so ASCII patterns work
   text = text.replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-    .replace(/\u3002/g, '.')   // 。 → .
-    .replace(/[\u3001\uFF0C]/g, ',') // 、and ， → ,
+    .replace(/\u3002/g, '.')
+    .replace(/[\u3001\uFF0C]/g, ',')
 
   const questions = []
   const lines = text.split('\n').map(l => l.trim()).filter(l => l)
@@ -21,14 +20,12 @@ function parseQuestions(text) {
         if (found) current.correctAnswer = found.letter
       }
     } else if (current.type === 'choice') {
-      // Inline options on same line: "stem A,xxx B,xxx C,xxx D,xxx"
-      let parts = current.stem.split(/\s+(?=[A-D],)/)
+      let parts = current.stem.split(/\s+(?=[A-Z],)/)
       if (parts.length < 5) {
-        // Try without comma: "stem Axxx Bxxx Cxxx Dxxx"
-        parts = current.stem.split(/\s+(?=[A-D])/)
+        parts = current.stem.split(/\s+(?=[A-Z])/)
       }
       if (parts.length >= 5) {
-        current.options = parts.slice(1).map(o => o.replace(/^[A-D],?\s*/, '').trim()).filter(Boolean)
+        current.options = parts.slice(1).map(o => o.replace(/^[A-Z],?\s*/, '').trim()).filter(Boolean)
         current.stem = parts[0]
       }
     }
@@ -50,7 +47,7 @@ function parseQuestions(text) {
   }
 
   for (const line of lines) {
-    // Section headers: 一、判断, 二、选择题, 填空题
+    // Section headers: Chinese 一、判断, 二、选择题, etc.
     const secMatch = line.match(/^[一二三四五六七八九十]+[.,\s、]*(判断|选择题|不定项选择题|简答题|填空题|选择|填空)/)
     const secMatch2 = line.match(/^[\u4E00-\u9FFF]{0,3}[\.,\s、]*(判断|选择|简答|填空)题?/)
     if (secMatch || (secMatch2 && !/^\d/.test(line))) {
@@ -65,12 +62,32 @@ function parseQuestions(text) {
       continue
     }
 
-    // Answer marker
-    const ansMatch = line.match(/^(?:答案|Answer|正确)[:：]\s*(.+)/i)
+    // Section headers: English "Part 1: Multiple Choice", "Section A: True/False"
+    const engSec = line.match(/^(?:Part|Section)\s+\w+\s*[:：]\s*(.+)/i)
+    if (engSec) {
+      finishQuestion()
+      const label = engSec[1].toLowerCase()
+      if (/multiple\s*choice/i.test(label)) currentSection = '选择题'
+      else if (/true\s*\/?\s*false|true or false/i.test(label)) currentSection = '判断'
+      else if (/fill\s*in/i.test(label)) currentSection = '填空题'
+      else if (/short\s*answer|essay/i.test(label)) currentSection = '简答题'
+      else currentSection = ''
+      current = null
+      continue
+    }
+
+    // Answer marker: 【答案】, 正确答案：, Answer:, 答案：, 正确：, etc.
+    const ansMatch = line.match(/^(?:【?\s*(?:答案|正确答案|参考答案|正确|Answer)\s*】?)[:：]?\s*(.+)/i)
     if (ansMatch) {
       const ans = ansMatch[1].trim()
-      if (current && current.type === 'choice' && /^[A-Da-d]/.test(ans)) {
-        current.correctAnswer = ans[0].toUpperCase()
+      if (current && current.type === 'choice' && /^(对|正确|√|yes)$/i.test(ans)) {
+        current.options = ['正确', '错误']
+        current.correctAnswer = 'A'
+      } else if (current && current.type === 'choice' && /^(错|错误|×|no)$/i.test(ans)) {
+        current.options = ['正确', '错误']
+        current.correctAnswer = 'B'
+      } else if (current && current.type === 'choice' && /^[A-Da-d]/.test(ans)) {
+        current.correctAnswer = ans.replace(/[^A-Da-d]/g, '').toUpperCase()
       } else if (current && current.type === 'fill') {
         current.correctAnswer = ans
       } else if (current) {
@@ -79,22 +96,22 @@ function parseQuestions(text) {
       continue
     }
 
-    // Explanation marker
-    const expMatch = line.match(/^(?:解析|说明|详解)[:：]\s*(.+)/i)
+    // Explanation marker: 【解析】, 解析：, 详解：, 说明：, etc.
+    const expMatch = line.match(/^(?:【?\s*(?:解析|说明|详解)\s*】?)[:：]?\s*(.+)/i)
     if (expMatch) {
       if (current) current.explanation = expMatch[1].trim()
       continue
     }
 
-    // Option lines: "A. xxx", "A,xxx", "A、xxx", or inline "A,xxx  B,xxx"
-    if (/^[A-Da-d]\s*[.、)）\s,]/.test(line)) {
-      const parts = line.split(/\s+(?=[A-Da-d]\s*[.、)）\s,])/)
+    // Option lines: A. xxx / A: xxx / A、xxx / A,xxx
+    if (/^[A-Za-z]\s*[.、)）\s,:：]/.test(line)) {
+      const parts = line.split(/\s+(?=[A-Za-z]\s*[.、)）\s,:：])/)
       for (const part of parts) {
-        const m = part.match(/^([A-Da-d])\s*[.、)）\s,]\s*(.*)/)
+        const m = part.match(/^([A-Za-z])\s*[.、)）\s,:：]\s*(.*)/)
         if (m) {
           const letter = m[1].toUpperCase()
           const text = m[2].trim()
-          const selected = /正确|答案|right|correct/i.test(text)
+          const selected = /正确|答案|right|correct|[√×✓✗]/i.test(text)
           const clean = text.replace(/[(（][^)）]*(正确|答案|right|correct)[^)）]*[)）]/gi, '').trim()
           optionLines.push({ letter, text: clean || text, selected })
         }
@@ -103,12 +120,12 @@ function parseQuestions(text) {
       continue
     }
 
-    // Numbered question — check specific patterns first to avoid essay default
-    const numMatch = line.match(/^(\d+)[.,\s、]+(.*)/)
+    // Numbered question: 1. stem / 1) stem / 1】stem
+    const numMatch = line.match(/^(\d+)[.,\s、)\]】]+(.*)/)
     if (numMatch) {
       const rest = numMatch[2].trim()
 
-      // True/false: number. stem (yes) or (no)
+      // True/false with inline answer: stem (对) / stem (错) / stem (yes) / stem (no)
       const tfMatch = rest.match(/^(.*?)\(\s*(yes|no|对|错|正确|错误|√|×)\s*\)$/i)
       if (tfMatch && currentSection === '判断') {
         const stem = tfMatch[1].trim()
@@ -123,14 +140,14 @@ function parseQuestions(text) {
         continue
       }
 
-      // Embedded answer in parentheses: stem (A), stem (CD)
+      // Inline answer in parentheses: stem (A) / stem (CD)
       const inlineAns = rest.match(/^([^(]*)\(\s*([A-Da-d]+)\s*\)/)
       if (inlineAns && currentSection === '选择题') {
         startQuestion(inlineAns[1].trim(), 'choice', inlineAns[2].toUpperCase())
         continue
       }
 
-      // Bare answer at END of stem:  "方式  A", "方式A  .", "stem?AD"
+      // Bare answer at END: "方式  A", "方式A  .", "stem?AD"
       let bareAnsEnd = rest.match(/^(.+?)\s*([A-D]{1,2})\s*[,.]?\s*$/)
       if (bareAnsEnd) {
         const lastChar = bareAnsEnd[1][bareAnsEnd[1].length - 1]
@@ -141,14 +158,14 @@ function parseQuestions(text) {
         continue
       }
 
-      // Bare answer at START of stem:  "B   是电子标签..."
+      // Bare answer at START: "B   是电子标签..."
       const bareAnsStart = rest.match(/^([A-D])\s{2,}(.*)/)
       if (bareAnsStart && currentSection === '选择题') {
         startQuestion(bareAnsStart[2].trim(), 'choice', bareAnsStart[1].toUpperCase())
         continue
       }
 
-      // Bare answer EMBEDDED in middle:  "发布  D   频段" (2+ spaces both sides)
+      // Bare answer EMBEDDED: "发布  D   频段" (2+ spaces both sides)
       const bareAnsMid = rest.match(/^(.+?)\s{2,}([A-D]{1,2})\s{2,}(.+)$/)
       if (bareAnsMid) {
         const before = bareAnsMid[1]
@@ -171,15 +188,19 @@ function parseQuestions(text) {
       continue
     }
 
-    // Line continuation
+    // Line continuation — append to stem or referenceAnswer
     if (current) {
-      current.stem = (current.stem + ' ' + line).trim()
+      if (current.referenceAnswer) {
+        current.referenceAnswer += '\n' + line
+      } else {
+        current.stem = (current.stem + ' ' + line).trim()
+      }
     }
   }
 
   finishQuestion()
 
-  // Fallback: Python-style structured regex (non-hanging due to negated classes)
+  // Fallback: structured regex for exam-print style
   if (questions.length === 0) {
     const p1 = /(\d+)[.,\s]+([^A]*)A[.,\s]([^B]*)B[.,\s]([^C]*)C[.,\s]([^D]*)D[.,\s]([^答]*)答案[:：]\s*([A-D])\s*(?:\n+\s*(?:解析|说明|详解)[:：]\s*([^\n]*))?/g
     let m
@@ -194,7 +215,22 @@ function parseQuestions(text) {
     }
   }
 
-  return questions
+  // Generate warnings for missing critical data
+  const warnings = []
+  questions.forEach((q, i) => {
+    const num = i + 1
+    if (q.type === 'choice' && !q.correctAnswer) {
+      warnings.push(`第${num}题（选择题）缺少正确答案`)
+    }
+    if (q.type === 'choice' && q.options.length < 2) {
+      warnings.push(`第${num}题选项不足`)
+    }
+    if (q.type === 'fill' && (!q.fillAnswers.length || q.fillAnswers.every(a => !a.trim()))) {
+      warnings.push(`第${num}题（填空题）缺少正确答案`)
+    }
+  })
+
+  return { questions, warnings }
 }
 
 module.exports = { parseQuestions }

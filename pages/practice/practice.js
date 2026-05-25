@@ -118,6 +118,7 @@ Component({
         setTimeout(() => wx.navigateBack(), 500)
         return
       }
+      this.setData({ bankId, randomMode, questions, currentIndex: 0, correctCount: 0, wrongCount: 0 })
       this.resetAnswerState()
     },
     refreshDisplay() {
