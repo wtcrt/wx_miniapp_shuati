@@ -79,19 +79,21 @@ pako v1 的 UMD 内部模块系统在真机上会与微信的 `require` 冲突�
 ### 真机调试 `/saaa_config.json` 报错
 `Error: not node js file system!path:/saaa_config.json` 是**微信开发者工具/真机调试的已知 bug**（2025-2026 年社区大量报告），与业务代码无关，可安全忽略。仅真机调试出现，普通预览不报。
 
-## 已知缺陷
-- 多选题答案支持多字母字符串（如 `"BD"`），判题时按排序后 join 比较
-- `practice.wxml:33` 的 `fillAnswers` 遍历仍使用 `wx:key="*this"`
+### 导入去重逻辑
+`pages/import/import.js` 导入题目时按题干(stem) trim 后去重，重复题干跳过（不覆盖），统计时分别显示成功/跳过数。
+
+### 多选题判题
+多选题答案用多字母字符串表示（如 `"BD"`），判题时双方先拆字符合并排序后比较（`practice.js:211`）。
 
 ## 项目配置
-- `project.config.json`: `"es6": false`, `"enhance": false`, `"swc": false`, `"disableSWC": true` — 不要开启 Babel 转译/增强编译/SWC 编译，否则会注入 `@babel/runtime`（项目无此模块，运行时报错）。lib 3.16.1 原生支持 ES6。
+- `project.config.json`: `"editorSetting.tabSize": 2`, `"es6": false`, `"enhance": false`, `"swc": false`, `"disableSWC": true` — 不要开启 Babel 转译/增强编译/SWC 编译，否则会注入 `@babel/runtime`（项目无此模块，运行时报错）。lib 3.16.1 原生支持 ES6。
 - `project.private.config.json` 会覆盖 `project.config.json`（如 `libVersion: "3.16.1"`），注意 `skylineRenderEnable: false`。
 - `.gitignore` 忽略 `project.private.config.json`、`*.local`、`node_modules/`、`miniprogram_npm/`。
 - `app.json` 启用 `"lazyCodeLoading": "requiredComponents"`。
 
 ## 工具模块
 - `utils/docx-parser.js` — .docx 解析器（ZIP 解包 + pako inflate 解压 + XML 文本提取），依赖同目录下的 `pako-inflate.min.js`。导出 `extractDocxText(arrayBuffer)`
-- `utils/question-parser.js` — 纯文本 → `{ questions, warnings }` 转换，支持判断/选择/填空/简答四种题型。使用全角→半角正则匹配，可处理 inline options 和跨行选项。导出 `parseQuestions(text)`
+- `utils/question-parser.js` — 纯文本 → `{ questions, warnings }` 转换，支持判断/选择/填空/简答四种题型。**判断题型转为 `choice` 类型（选项 `['正确', '错误']`）。**使用全角→半角正则匹配，可处理 inline options 和跨行选项。导出 `parseQuestions(text)`
 - `utils/pako-inflate.min.js` — pako v1 的 deflate 解压库（raw inflate 模式），已被手动修复真机兼容问题
 - `utils/util.js` — `formatTime(date)` 工具函数
 
